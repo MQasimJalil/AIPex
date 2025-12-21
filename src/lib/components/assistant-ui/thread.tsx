@@ -1211,7 +1211,12 @@ export const Thread: FC = () => {
                                   if (part.imageData) {
                                     const newTab = window.open()
                                     if (newTab) {
-                                      newTab.document.write(`<img src="${part.imageData}" style="max-width: 100%; height: auto;" />`)
+                                      const img = newTab.document.createElement('img')
+                                      img.src = part.imageData
+                                      img.style.maxWidth = '100%'
+                                      img.style.height = 'auto'
+                                      newTab.document.body.appendChild(img)
+                                      newTab.document.title = part.imageTitle || 'Image'
                                     }
                                   }
                                 }}
