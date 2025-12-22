@@ -1443,18 +1443,39 @@ export async function highlightTextInline(selector: string, searchText: string, 
           const matches = text.match(pattern)
           if (!matches) return 0
 
-          // Create replacement HTML
-          const highlightedText = text.replace(pattern, (match) => {
-            return `<span class="aipex-text-highlight" data-highlight-text="${searchText}">${match}</span>`
-          })
+          // Create a document fragment to hold the new nodes
+          const fragment = document.createDocumentFragment()
+          let lastIndex = 0
+          let match
 
-          // Replace the text node with highlighted HTML
-          const wrapper = document.createElement('span')
-          wrapper.innerHTML = highlightedText
+          // We need to use exec to get indices
+          while ((match = pattern.exec(text)) !== null) {
+            // Append text before match
+            if (match.index > lastIndex) {
+              fragment.appendChild(document.createTextNode(text.substring(lastIndex, match.index)))
+            }
+
+            // Append highlighted match
+            const span = document.createElement('span')
+            span.className = 'aipex-text-highlight'
+            span.setAttribute('data-highlight-text', searchText)
+            span.textContent = match[0]
+            fragment.appendChild(span)
+
+            lastIndex = match.index + match[0].length
+
+            // If not global, stop after first match
+            if (!pattern.global) break
+          }
           
+          // Append remaining text
+          if (lastIndex < text.length) {
+            fragment.appendChild(document.createTextNode(text.substring(lastIndex)))
+          }
+
+          // Replace the text node with the fragment
           if (textNode.parentNode) {
-            textNode.parentNode.insertBefore(wrapper, textNode)
-            textNode.parentNode.removeChild(textNode)
+            textNode.parentNode.replaceChild(fragment, textNode)
           }
 
           return matches.length
