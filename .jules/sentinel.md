@@ -1,0 +1,4 @@
+## 2024-02-14 - DOM-based XSS in Text Highlighting
+**Vulnerability:** Found unsanitized `innerHTML` usage in `highlightTextInline` where user-controlled search text and page content were being injected into the DOM. This could allow arbitrary HTML/script injection if the search text contained malicious attributes or if the page content contained text mimicking HTML.
+**Learning:** Even when operating on "text nodes", replacing text with HTML using `innerHTML` bridges the gap between text and code, opening up XSS vectors. String replacement for DOM construction is inherently risky.
+**Prevention:** Always use `DocumentFragment`, `createTextNode`, and `createElement` for DOM manipulation, especially when dealing with dynamic content or highlighting. Never use `innerHTML` to set content derived from user input or existing text content.
