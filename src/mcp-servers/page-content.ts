@@ -1443,17 +1443,50 @@ export async function highlightTextInline(selector: string, searchText: string, 
           const matches = text.match(pattern)
           if (!matches) return 0
 
-          // Create replacement HTML
-          const highlightedText = text.replace(pattern, (match) => {
-            return `<span class="aipex-text-highlight" data-highlight-text="${searchText}">${match}</span>`
-          })
+          // Create replacement nodes using DOM API to avoid XSS
+          // Reset pattern lastIndex if it's global
+          pattern.lastIndex = 0
 
-          // Replace the text node with highlighted HTML
-          const wrapper = document.createElement('span')
-          wrapper.innerHTML = highlightedText
+          const nodes: Node[] = []
+          let lastIndex = 0
+          let match
+
+          // If regex is not global, we need to handle it differently or just use exec once
+          // The code above sets 'g' or 'gi' flags so it should be global
+
+          while ((match = pattern.exec(text)) !== null) {
+            const matchIndex = match.index
+            const matchText = match[0]
+
+            // Add text before the match
+            if (matchIndex > lastIndex) {
+              nodes.push(document.createTextNode(text.substring(lastIndex, matchIndex)))
+            }
+
+            // Add the highlighted match
+            const span = document.createElement('span')
+            span.className = 'aipex-text-highlight'
+            span.setAttribute('data-highlight-text', searchText)
+            span.textContent = matchText
+            nodes.push(span)
+
+            lastIndex = matchIndex + matchText.length
+
+            // Safety break for non-global regex to avoid infinite loop if logic changes
+            if (!pattern.global) break
+          }
+
+          // Add remaining text
+          if (lastIndex < text.length) {
+            nodes.push(document.createTextNode(text.substring(lastIndex)))
+          }
           
-          if (textNode.parentNode) {
-            textNode.parentNode.insertBefore(wrapper, textNode)
+          // Replace the text node with the new nodes
+          if (nodes.length > 0 && textNode.parentNode) {
+            // We use a fragment to insert all nodes efficiently
+            const fragment = document.createDocumentFragment()
+            nodes.forEach(node => fragment.appendChild(node))
+            textNode.parentNode.insertBefore(fragment, textNode)
             textNode.parentNode.removeChild(textNode)
           }
 
