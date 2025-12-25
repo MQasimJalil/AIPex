@@ -1443,21 +1443,52 @@ export async function highlightTextInline(selector: string, searchText: string, 
           const matches = text.match(pattern)
           if (!matches) return 0
 
-          // Create replacement HTML
-          const highlightedText = text.replace(pattern, (match) => {
-            return `<span class="aipex-text-highlight" data-highlight-text="${searchText}">${match}</span>`
-          })
+          // Check for matches first to avoid unnecessary DOM manipulation
+          if (!pattern.test(text)) return 0
 
-          // Replace the text node with highlighted HTML
-          const wrapper = document.createElement('span')
-          wrapper.innerHTML = highlightedText
+          // Reset lastIndex because test() might have advanced it if global
+          pattern.lastIndex = 0
+
+          const fragment = document.createDocumentFragment()
+          let lastIndex = 0
+          let match
+          let matchCount = 0
+
+          // We need to loop manually to build the fragment
+          while ((match = pattern.exec(text)) !== null) {
+            matchCount++
+
+            // Text before match
+            const before = text.substring(lastIndex, match.index)
+            if (before) {
+              fragment.appendChild(document.createTextNode(before))
+            }
+
+            // The match - wrapped in span
+            const span = document.createElement('span')
+            span.className = 'aipex-text-highlight'
+            span.setAttribute('data-highlight-text', searchText)
+            span.textContent = match[0]
+            fragment.appendChild(span)
+
+            lastIndex = pattern.lastIndex
+          }
+
+          // If no matches were found (shouldn't happen given the check above, but safe guard)
+          if (matchCount === 0) return 0
+
+          // Remaining text
+          const after = text.substring(lastIndex)
+          if (after) {
+            fragment.appendChild(document.createTextNode(after))
+          }
           
           if (textNode.parentNode) {
-            textNode.parentNode.insertBefore(wrapper, textNode)
+            textNode.parentNode.insertBefore(fragment, textNode)
             textNode.parentNode.removeChild(textNode)
           }
 
-          return matches.length
+          return matchCount
         }
 
         // Function to process all text nodes in an element
