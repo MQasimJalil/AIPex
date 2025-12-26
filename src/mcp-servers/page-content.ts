@@ -1443,14 +1443,38 @@ export async function highlightTextInline(selector: string, searchText: string, 
           const matches = text.match(pattern)
           if (!matches) return 0
 
-          // Create replacement HTML
-          const highlightedText = text.replace(pattern, (match) => {
-            return `<span class="aipex-text-highlight" data-highlight-text="${searchText}">${match}</span>`
-          })
+          // Create a wrapper for the new content
+          const wrapper = document.createDocumentFragment()
 
-          // Replace the text node with highlighted HTML
-          const wrapper = document.createElement('span')
-          wrapper.innerHTML = highlightedText
+          let lastIndex = 0
+          let match
+
+          // Reset regex state
+          pattern.lastIndex = 0
+
+          // Iterate over matches and construct DOM manually
+          while ((match = pattern.exec(text)) !== null) {
+            // Append text before the match
+            const beforeText = text.substring(lastIndex, match.index)
+            if (beforeText) {
+              wrapper.appendChild(document.createTextNode(beforeText))
+            }
+
+            // Create highlight span
+            const span = document.createElement('span')
+            span.className = 'aipex-text-highlight'
+            span.setAttribute('data-highlight-text', searchText)
+            span.textContent = match[0]
+            wrapper.appendChild(span)
+
+            lastIndex = match.index + match[0].length
+          }
+
+          // Append remaining text
+          const afterText = text.substring(lastIndex)
+          if (afterText) {
+            wrapper.appendChild(document.createTextNode(afterText))
+          }
           
           if (textNode.parentNode) {
             textNode.parentNode.insertBefore(wrapper, textNode)
