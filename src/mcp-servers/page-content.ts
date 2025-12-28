@@ -1443,14 +1443,42 @@ export async function highlightTextInline(selector: string, searchText: string, 
           const matches = text.match(pattern)
           if (!matches) return 0
 
-          // Create replacement HTML
-          const highlightedText = text.replace(pattern, (match) => {
-            return `<span class="aipex-text-highlight" data-highlight-text="${searchText}">${match}</span>`
-          })
+          // Create replacement content safely
+          const fragment = document.createDocumentFragment()
+          let lastIndex = 0
 
-          // Replace the text node with highlighted HTML
+          // Re-create RegExp with 'g' flag for exec loop
+          const flags = pattern.flags.includes('g') ? pattern.flags : pattern.flags + 'g'
+          const regex = new RegExp(pattern.source, flags)
+
+          let matchResult
+          while ((matchResult = regex.exec(text)) !== null) {
+            const matchText = matchResult[0]
+            const matchIndex = matchResult.index
+
+            // Add text before match
+            if (matchIndex > lastIndex) {
+              fragment.appendChild(document.createTextNode(text.substring(lastIndex, matchIndex)))
+            }
+
+            // Add the highlighted match
+            const span = document.createElement('span')
+            span.className = 'aipex-text-highlight'
+            span.setAttribute('data-highlight-text', searchText)
+            span.textContent = matchText
+            fragment.appendChild(span)
+
+            lastIndex = matchIndex + matchText.length
+          }
+
+          // Add remaining text
+          if (lastIndex < text.length) {
+            fragment.appendChild(document.createTextNode(text.substring(lastIndex)))
+          }
+
+          // Replace the text node with highlighted content
           const wrapper = document.createElement('span')
-          wrapper.innerHTML = highlightedText
+          wrapper.appendChild(fragment)
           
           if (textNode.parentNode) {
             textNode.parentNode.insertBefore(wrapper, textNode)

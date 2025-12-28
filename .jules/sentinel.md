@@ -1,0 +1,4 @@
+## 2024-03-24 - DOM-based XSS in Text Highlighting
+**Vulnerability:** A DOM-based XSS vulnerability was found in the `highlightTextInline` function in `src/mcp-servers/page-content.ts`. The function was using `innerHTML` to replace text content with highlighted HTML, which allowed malicious text on the page (e.g., `<img onerror=alert(1)>`) to be parsed and executed as HTML when highlighted.
+**Learning:** Even when processing existing text nodes (`textNode.textContent`), treating the content as a string and re-inserting it via `innerHTML` can promote inert text into active HTML elements if the text mimics HTML tags. This is a common pitfall in "highlighting" features.
+**Prevention:** Avoid `innerHTML` for text manipulation. Use `document.createTextNode`, `document.createElement`, and `document.createDocumentFragment` to build the DOM structure programmatically. This ensures that all text content remains treated as text, not markup.
