@@ -1443,17 +1443,42 @@ export async function highlightTextInline(selector: string, searchText: string, 
           const matches = text.match(pattern)
           if (!matches) return 0
 
-          // Create replacement HTML
-          const highlightedText = text.replace(pattern, (match) => {
-            return `<span class="aipex-text-highlight" data-highlight-text="${searchText}">${match}</span>`
-          })
+          // Create replacement nodes
+          const fragment = document.createDocumentFragment()
+          let lastIndex = 0
+          let match
 
-          // Replace the text node with highlighted HTML
-          const wrapper = document.createElement('span')
-          wrapper.innerHTML = highlightedText
+          // Reset regex lastIndex
+          pattern.lastIndex = 0
+
+          while ((match = pattern.exec(text)) !== null) {
+            // Append text before match
+            const beforeText = text.substring(lastIndex, match.index)
+            if (beforeText) {
+              fragment.appendChild(document.createTextNode(beforeText))
+            }
+
+            // Create highlight span
+            const span = document.createElement('span')
+            span.className = 'aipex-text-highlight'
+            span.setAttribute('data-highlight-text', searchText)
+            span.textContent = match[0]
+            fragment.appendChild(span)
+
+            lastIndex = pattern.lastIndex
+
+            // If regex is not global, stop after first match
+            if (!pattern.global) break
+          }
+
+          // Append remaining text
+          const remainingText = text.substring(lastIndex)
+          if (remainingText) {
+            fragment.appendChild(document.createTextNode(remainingText))
+          }
           
           if (textNode.parentNode) {
-            textNode.parentNode.insertBefore(wrapper, textNode)
+            textNode.parentNode.insertBefore(fragment, textNode)
             textNode.parentNode.removeChild(textNode)
           }
 
