@@ -1440,21 +1440,37 @@ export async function highlightTextInline(selector: string, searchText: string, 
             pattern = new RegExp(escapedText, caseSensitive ? 'g' : 'gi')
           }
 
-          const matches = text.match(pattern)
-          if (!matches) return 0
+          const matches = [...text.matchAll(pattern)]
+          if (matches.length === 0) return 0
 
-          // Create replacement HTML
-          const highlightedText = text.replace(pattern, (match) => {
-            return `<span class="aipex-text-highlight" data-highlight-text="${searchText}">${match}</span>`
+          const fragment = document.createDocumentFragment()
+          let lastIndex = 0
+
+          matches.forEach(match => {
+            const matchIndex = match.index!
+
+            // Add text before match
+            if (matchIndex > lastIndex) {
+              fragment.appendChild(document.createTextNode(text.substring(lastIndex, matchIndex)))
+            }
+
+            // Add highlighted match
+            const span = document.createElement('span')
+            span.className = 'aipex-text-highlight'
+            span.setAttribute('data-highlight-text', searchText)
+            span.textContent = match[0]
+            fragment.appendChild(span)
+
+            lastIndex = matchIndex + match[0].length
           })
 
-          // Replace the text node with highlighted HTML
-          const wrapper = document.createElement('span')
-          wrapper.innerHTML = highlightedText
-          
+          // Add remaining text
+          if (lastIndex < text.length) {
+            fragment.appendChild(document.createTextNode(text.substring(lastIndex)))
+          }
+
           if (textNode.parentNode) {
-            textNode.parentNode.insertBefore(wrapper, textNode)
-            textNode.parentNode.removeChild(textNode)
+            textNode.parentNode.replaceChild(fragment, textNode)
           }
 
           return matches.length
