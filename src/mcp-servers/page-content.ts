@@ -1440,24 +1440,54 @@ export async function highlightTextInline(selector: string, searchText: string, 
             pattern = new RegExp(escapedText, caseSensitive ? 'g' : 'gi')
           }
 
-          const matches = text.match(pattern)
-          if (!matches) return 0
+          // Check if we have matches before proceeding
+          if (!pattern.test(text)) return 0
 
-          // Create replacement HTML
-          const highlightedText = text.replace(pattern, (match) => {
-            return `<span class="aipex-text-highlight" data-highlight-text="${searchText}">${match}</span>`
-          })
+          // Reset lastIndex
+          pattern.lastIndex = 0
 
-          // Replace the text node with highlighted HTML
-          const wrapper = document.createElement('span')
-          wrapper.innerHTML = highlightedText
+          const fragment = document.createDocumentFragment()
+          let lastIndex = 0
+          let match
+          let matchCount = 0
+
+          while ((match = pattern.exec(text)) !== null) {
+            matchCount++
+
+            // Append text before match
+            const beforeText = text.substring(lastIndex, match.index)
+            if (beforeText) {
+              fragment.appendChild(document.createTextNode(beforeText))
+            }
+
+            // Create highlight span
+            const span = document.createElement('span')
+            span.className = 'aipex-text-highlight'
+            span.dataset.highlightText = searchText // Safe
+            span.textContent = match[0] // Safe
+            fragment.appendChild(span)
+
+            lastIndex = pattern.lastIndex
+
+            if (match.index === pattern.lastIndex) {
+              pattern.lastIndex++
+            }
+          }
           
-          if (textNode.parentNode) {
-            textNode.parentNode.insertBefore(wrapper, textNode)
-            textNode.parentNode.removeChild(textNode)
+          if (matchCount === 0) return 0
+
+          // Append remaining text
+          const afterText = text.substring(lastIndex)
+          if (afterText) {
+            fragment.appendChild(document.createTextNode(afterText))
           }
 
-          return matches.length
+          // Replace textNode with fragment
+          if (textNode.parentNode) {
+            textNode.parentNode.replaceChild(fragment, textNode)
+          }
+
+          return matchCount
         }
 
         // Function to process all text nodes in an element
