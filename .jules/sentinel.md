@@ -1,0 +1,4 @@
+## 2025-01-02 - [DOM XSS in Text Highlighting]
+**Vulnerability:** A DOM-based XSS vulnerability was found in the text highlighting utility where `innerHTML` was used to wrap matched text with a span. The text content was extracted from the DOM (which is generally safe) but then concatenated into an HTML string. If the page contained text resembling HTML tags (e.g., `<img src=x onerror=...>`) and that text was highlighted, the browser would parse and execute it when assigned back to `innerHTML`.
+**Learning:** Even when the source data comes from `textContent` (which is safe), treating it as an HTML string and assigning it to `innerHTML` re-introduces XSS risks.
+**Prevention:** Always use `document.createTextNode`, `createElement`, and `DocumentFragment` when manipulating text content in the DOM, especially when the content involves user input or search terms. Avoid `innerHTML` entirely for text wrapping operations.
