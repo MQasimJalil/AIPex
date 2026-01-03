@@ -1443,17 +1443,43 @@ export async function highlightTextInline(selector: string, searchText: string, 
           const matches = text.match(pattern)
           if (!matches) return 0
 
-          // Create replacement HTML
-          const highlightedText = text.replace(pattern, (match) => {
-            return `<span class="aipex-text-highlight" data-highlight-text="${searchText}">${match}</span>`
-          })
+          // Create replacement DOM structure safely to avoid XSS
+          const fragment = document.createDocumentFragment()
+          let lastIndex = 0
+          let match
 
-          // Replace the text node with highlighted HTML
-          const wrapper = document.createElement('span')
-          wrapper.innerHTML = highlightedText
+          // Reset lastIndex for exec
+          pattern.lastIndex = 0
           
+          // Re-create regex with 'g' flag to ensure we find all matches and can loop
+          const flags = (caseSensitive ? '' : 'i') + 'g'
+          const globalPattern = new RegExp(pattern.source, flags)
+
+          while ((match = globalPattern.exec(text)) !== null) {
+            // 1. Append text before match
+            if (match.index > lastIndex) {
+              const beforeText = text.substring(lastIndex, match.index)
+              fragment.appendChild(document.createTextNode(beforeText))
+            }
+
+            // 2. Append highlighted match
+            const span = document.createElement('span')
+            span.className = 'aipex-text-highlight'
+            span.setAttribute('data-highlight-text', searchText)
+            span.textContent = match[0]
+            fragment.appendChild(span)
+
+            lastIndex = globalPattern.lastIndex
+          }
+
+          // 3. Append remaining text
+          if (lastIndex < text.length) {
+            fragment.appendChild(document.createTextNode(text.substring(lastIndex)))
+          }
+
+          // Replace the text node with fragment
           if (textNode.parentNode) {
-            textNode.parentNode.insertBefore(wrapper, textNode)
+            textNode.parentNode.insertBefore(fragment, textNode)
             textNode.parentNode.removeChild(textNode)
           }
 
