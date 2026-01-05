@@ -70,6 +70,7 @@
     "@types/react-dom": "19.2.0",
     "@types/react-syntax-highlighter": "^15.5.13",
     "@vitejs/plugin-react": "^5.0.4",
+    "jsdom": "^27.4.0",
     "postcss": "8.4.33",
     "postcss-modules": "^4.3.0",
     "prettier": "3.2.4",
