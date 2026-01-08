@@ -1,0 +1,4 @@
+## 2024-05-23 - Prevent Reverse Tabnabbing and Unsafe Schemes
+**Vulnerability:** The application used `window.open(url, "_blank")` without `noopener` or `noreferrer` when opening user-provided URLs (bookmarks, history, search). This exposes the application to Reverse Tabnabbing attacks where the opened page can manipulate the origin page via `window.opener`. Additionally, there was no validation of the URL scheme, potentially allowing `javascript:` or `data:` URIs to execute code in the context of the extension's content script.
+**Learning:** When building extensions that open URLs in the user's current context, relying on default browser behavior for `target="_blank"` is insufficient for security. Explicitly checking URL schemes and severing the `opener` reference is crucial.
+**Prevention:** Always use `safeOpen` helper that validates protocols (allowlist approach) and sets `noopener,noreferrer` or `opener = null`.
