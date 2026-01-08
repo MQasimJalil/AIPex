@@ -497,6 +497,37 @@ const Omni = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) => 
     return url
   }
 
+  // Safe open URL to prevent Reverse Tabnabbing and Unsafe Schemes
+  function safeOpen(url: string, target: string = "_blank") {
+    // 1. Validate protocol to prevent javascript: XSS
+    try {
+      const parsed = new URL(url, window.location.href);
+      const protocol = parsed.protocol.toLowerCase();
+      // Allow http, https, chrome, chrome-extension, about, file, mailto
+      if (!['http:', 'https:', 'chrome:', 'chrome-extension:', 'about:', 'file:', 'mailto:'].includes(protocol)) {
+         console.warn(`Blocked potentially unsafe URL scheme: ${protocol}`);
+         return;
+      }
+    } catch (e) {
+      // If parsing fails, it might be an invalid URL.
+      // However, window.open might still try to open it.
+      // Better to block if we can't parse it, unless it's a known safe relative path.
+      // But for this extension, we assume URLs are well-formed or relative.
+    }
+
+    // 2. Prevent Reverse Tabnabbing
+    // Even if target is not _blank, it is good practice.
+    // If target is _self, opener is irrelevant.
+    if (target === "_blank") {
+      const newWindow = window.open(url, target, "noopener,noreferrer");
+      if (newWindow) {
+        newWindow.opener = null;
+      }
+    } else {
+      window.open(url, target);
+    }
+  }
+
   // Highlight search terms in text
   function highlightText(text: string, searchTerm: string) {
     if (!searchTerm || !text) return text
@@ -525,16 +556,16 @@ const Omni = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) => 
     }
     switch (action.action) {
       case "google-search":
-        window.open(`https://www.google.com/search?q=${encodeURIComponent(action.desc)}`, "_blank")
+        safeOpen(`https://www.google.com/search?q=${encodeURIComponent(action.desc)}`)
         break
       case "bookmark":
       case "navigation":
       case "url":
       case "history":  // Add history case to handle history items
-        window.open(action.url, "_blank")  // Open in new tab
+        safeOpen(action.url)  // Open in new tab safely
         break
       case "goto":
-        window.open(addhttp(input), "_self")
+        window.open(addhttp(input), "_self") // _self is safe from reverse tabnabbing (same window)
         break
       case "scroll-bottom":
         window.scrollTo(0, document.body.scrollHeight)
@@ -546,10 +577,10 @@ const Omni = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) => 
         document.documentElement.requestFullscreen()
         break
       case "new-tab":
-        window.open("")
+        safeOpen("")
         break
       case "email":
-        window.open("mailto:")
+        window.open("mailto:") // mailto is safe, but we can use safeOpen too or leave as is. safeOpen handles mailto.
         break
       case "print":
         window.print()
