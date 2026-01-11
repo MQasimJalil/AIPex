@@ -1,0 +1,4 @@
+## 2025-02-25 - DOM XSS in Text Highlighting
+**Vulnerability:** Found `innerHTML` usage in `src/mcp-servers/page-content.ts` where text matches were wrapped in HTML and then injected. If the original text contained HTML special characters (like `<img src=x onerror=...>`), they would be executed when assigned to `innerHTML`.
+**Learning:** Even when operating on `textContent` (safe), mixing it with string concatenation to build HTML structure (`<span...>...</span>`) and then using `innerHTML` re-enables the XSS vector if the original text wasn't escaped or if the match logic is naive.
+**Prevention:** Always use `document.createTextNode`, `document.createElement`, and `DocumentFragment` when manipulating user-supplied text in the DOM, even if the "user" is the page content itself. Avoid `innerHTML` unless absolutely necessary and with strict sanitization (like DOMPurify).
