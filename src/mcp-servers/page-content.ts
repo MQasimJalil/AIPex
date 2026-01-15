@@ -1430,34 +1430,44 @@ export async function highlightTextInline(selector: string, searchText: string, 
           const text = textNode.textContent || ''
           if (!text.trim()) return 0
 
-          // Create search pattern
+          // Create search pattern with capturing group for split
           let pattern: RegExp
+          const escapedText = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+
           if (wholeWords) {
-            const escapedText = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-            pattern = new RegExp(`\\b${escapedText}\\b`, caseSensitive ? 'g' : 'gi')
+            pattern = new RegExp(`(\\b${escapedText}\\b)`, caseSensitive ? 'g' : 'gi')
           } else {
-            const escapedText = searchText.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
-            pattern = new RegExp(escapedText, caseSensitive ? 'g' : 'gi')
+            pattern = new RegExp(`(${escapedText})`, caseSensitive ? 'g' : 'gi')
           }
 
-          const matches = text.match(pattern)
-          if (!matches) return 0
+          // Split text by pattern (capturing groups are included in result)
+          // Result alternates: [non-match, match, non-match, match, ...]
+          const parts = text.split(pattern)
+          if (parts.length <= 1) return 0
 
-          // Create replacement HTML
-          const highlightedText = text.replace(pattern, (match) => {
-            return `<span class="aipex-text-highlight" data-highlight-text="${searchText}">${match}</span>`
+          const fragment = document.createDocumentFragment()
+          let matchCount = 0
+
+          parts.forEach((part, index) => {
+            // Odd indices are matches from the capturing group
+            if (index % 2 === 1) {
+              const span = document.createElement('span')
+              span.className = 'aipex-text-highlight'
+              span.setAttribute('data-highlight-text', searchText)
+              span.textContent = part
+              fragment.appendChild(span)
+              matchCount++
+            } else if (part.length > 0) {
+              fragment.appendChild(document.createTextNode(part))
+            }
           })
-
-          // Replace the text node with highlighted HTML
-          const wrapper = document.createElement('span')
-          wrapper.innerHTML = highlightedText
           
-          if (textNode.parentNode) {
-            textNode.parentNode.insertBefore(wrapper, textNode)
+          if (textNode.parentNode && matchCount > 0) {
+            textNode.parentNode.insertBefore(fragment, textNode)
             textNode.parentNode.removeChild(textNode)
           }
 
-          return matches.length
+          return matchCount
         }
 
         // Function to process all text nodes in an element
