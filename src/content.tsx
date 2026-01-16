@@ -2,6 +2,7 @@ import React from "react"
 import ReactDOM from "react-dom/client"
 // Import CSS as a string to inject into Shadow DOM
 import tailwindCss from "~/tailwind.css?inline"
+import { safeOpen } from "~/lib/security"
 
 // Get asset URLs
 const globeUrl = chrome.runtime.getURL("assets/globe.svg")
@@ -525,16 +526,16 @@ const Omni = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) => 
     }
     switch (action.action) {
       case "google-search":
-        window.open(`https://www.google.com/search?q=${encodeURIComponent(action.desc)}`, "_blank")
+        safeOpen(`https://www.google.com/search?q=${encodeURIComponent(action.desc)}`, "_blank")
         break
       case "bookmark":
       case "navigation":
       case "url":
       case "history":  // Add history case to handle history items
-        window.open(action.url, "_blank")  // Open in new tab
+        safeOpen(action.url, "_blank")  // Open in new tab
         break
       case "goto":
-        window.open(addhttp(input), "_self")
+        safeOpen(addhttp(input), "_self")
         break
       case "scroll-bottom":
         window.scrollTo(0, document.body.scrollHeight)
@@ -546,10 +547,10 @@ const Omni = ({ isOpen, onClose }: { isOpen: boolean, onClose: () => void }) => 
         document.documentElement.requestFullscreen()
         break
       case "new-tab":
-        window.open("")
+        safeOpen("", "_blank")
         break
       case "email":
-        window.open("mailto:")
+        safeOpen("mailto:")
         break
       case "print":
         window.print()
