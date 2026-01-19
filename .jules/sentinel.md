@@ -1,0 +1,4 @@
+## 2024-05-22 - DOM-based XSS in Text Highlighting
+**Vulnerability:** Found `innerHTML` usage in `src/mcp-servers/page-content.ts` where page text was being replaced and re-inserted as HTML. If the page text contained characters resembling HTML tags (e.g., `<img src=x onerror=...>`), they would be rendered as active HTML elements when highlighted, leading to XSS.
+**Learning:** Even when operating on `textContent` from the DOM, re-inserting it via `innerHTML` after modification (like highlighting) is dangerous if the original text contained HTML-like characters. The browser sees the original safe text as new HTML markup.
+**Prevention:** Avoid `innerHTML` for text manipulation. Use `DocumentFragment`, `createTextNode`, and `createElement` to reconstruct the DOM tree safely. This ensures that text remains text and elements remain elements.
