@@ -1443,18 +1443,44 @@ export async function highlightTextInline(selector: string, searchText: string, 
           const matches = text.match(pattern)
           if (!matches) return 0
 
-          // Create replacement HTML
-          const highlightedText = text.replace(pattern, (match) => {
-            return `<span class="aipex-text-highlight" data-highlight-text="${searchText}">${match}</span>`
-          })
+          // Create replacement DOM using DocumentFragment to prevent XSS
+          const fragment = document.createDocumentFragment()
+          let lastIndex = 0
+          let match
 
-          // Replace the text node with highlighted HTML
-          const wrapper = document.createElement('span')
-          wrapper.innerHTML = highlightedText
+          // Reset lastIndex for the regex if it was used before or create a new one for iteration
+          // We need a new regex with global flag to iterate properly with exec
+          // Ensure 'g' flag is present to avoid infinite loop with exec()
+          let flags = pattern.flags;
+          if (!flags.includes('g')) {
+            flags += 'g';
+          }
+          const iterPattern = new RegExp(pattern.source, flags)
           
+          while ((match = iterPattern.exec(text)) !== null) {
+            // Append text before the match
+            if (match.index > lastIndex) {
+              fragment.appendChild(document.createTextNode(text.substring(lastIndex, match.index)))
+            }
+
+            // Append the highlighted match
+            const span = document.createElement('span')
+            span.className = 'aipex-text-highlight'
+            span.setAttribute('data-highlight-text', searchText)
+            span.textContent = match[0]
+            fragment.appendChild(span)
+
+            lastIndex = iterPattern.lastIndex
+          }
+
+          // Append remaining text
+          if (lastIndex < text.length) {
+            fragment.appendChild(document.createTextNode(text.substring(lastIndex)))
+          }
+
+          // Replace the text node with the fragment
           if (textNode.parentNode) {
-            textNode.parentNode.insertBefore(wrapper, textNode)
-            textNode.parentNode.removeChild(textNode)
+            textNode.parentNode.replaceChild(fragment, textNode)
           }
 
           return matches.length
