@@ -1443,14 +1443,44 @@ export async function highlightTextInline(selector: string, searchText: string, 
           const matches = text.match(pattern)
           if (!matches) return 0
 
-          // Create replacement HTML
-          const highlightedText = text.replace(pattern, (match) => {
-            return `<span class="aipex-text-highlight" data-highlight-text="${searchText}">${match}</span>`
-          })
+          // Create replacement nodes using DocumentFragment to prevent XSS
+          const fragment = document.createDocumentFragment()
+          let lastIndex = 0
+          let match
 
-          // Replace the text node with highlighted HTML
+          // Reset pattern state
+          pattern.lastIndex = 0
+
+          while ((match = pattern.exec(text)) !== null) {
+            const matchIndex = match.index
+            const matchText = match[0]
+
+            // Append text before match
+            if (matchIndex > lastIndex) {
+               fragment.appendChild(document.createTextNode(text.substring(lastIndex, matchIndex)))
+            }
+
+            // Create the highlight span safely
+            const span = document.createElement('span')
+            span.className = 'aipex-text-highlight'
+            span.setAttribute('data-highlight-text', searchText)
+            span.textContent = matchText
+            fragment.appendChild(span)
+
+            lastIndex = matchIndex + matchText.length
+
+            // Break if infinite loop detected (should not happen with global flag)
+            if (!pattern.global) break
+          }
+
+          // Append remaining text
+          if (lastIndex < text.length) {
+            fragment.appendChild(document.createTextNode(text.substring(lastIndex)))
+          }
+
+          // Replace the text node with a wrapper containing the fragment
           const wrapper = document.createElement('span')
-          wrapper.innerHTML = highlightedText
+          wrapper.appendChild(fragment)
           
           if (textNode.parentNode) {
             textNode.parentNode.insertBefore(wrapper, textNode)
