@@ -1,0 +1,4 @@
+## 2025-05-15 - [CRITICAL] Fixed DOM XSS in Text Highlighting
+**Vulnerability:** Found a DOM XSS vulnerability in `src/mcp-servers/page-content.ts` where user-controlled `searchText` was injected directly into an HTML template literal (`data-highlight-text="${searchText}"`) and then rendered using `innerHTML`. This allowed attribute injection (e.g., `"><img src=x onerror=alert(1)>`) leading to code execution in the context of the page.
+**Learning:** Using `innerHTML` to replace text content is inherently risky, even if the text itself matches a regex. Attribute values in template literals must be escaped, but it's safer to avoid string concatenation for HTML entirely.
+**Prevention:** Always use `document.createElement`, `setAttribute`, and `textContent`/`createTextNode` when manipulating the DOM based on dynamic input. Used `DocumentFragment` to efficiently build the new node structure before replacing the original text node.
