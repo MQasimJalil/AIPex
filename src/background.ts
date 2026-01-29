@@ -2185,15 +2185,34 @@ async function downloadImageInBackground(
 
     // Extract image format from data URI
     const mimeMatch = imageData.match(/data:image\/([^;]+)/)
-    const imageFormat = mimeMatch ? mimeMatch[1] : 'png'
+    const rawFormat = mimeMatch ? mimeMatch[1].toLowerCase() : 'png'
+
+    // Validate image format against whitelist to prevent malicious file downloads
+    // Note: svg+xml is the standard subtype for svg
+    const allowedFormats = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'svg+xml', 'avif']
+    if (!allowedFormats.includes(rawFormat)) {
+      return {
+        success: false,
+        error: `Invalid or unsafe image format: ${rawFormat}. Allowed formats: ${allowedFormats.join(', ')}`
+      }
+    }
 
     // Generate filename if not provided
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5)
-    const finalFilename = filename || `image-${timestamp}.${imageFormat}`
 
-    // Ensure filename has correct extension
-    const extension = imageFormat === 'jpeg' ? 'jpg' : imageFormat
-    const imageFilename = finalFilename.includes('.') ? finalFilename : `${finalFilename}.${extension}`
+    // Normalize extension
+    let extension = rawFormat
+    if (rawFormat === 'jpeg') extension = 'jpg'
+    else if (rawFormat === 'svg+xml') extension = 'svg'
+
+    // Ensure filename uses the correct extension derived from MIME type
+    let imageFilename = filename || `image-${timestamp}.${extension}`
+
+    // If filename doesn't end with the correct extension, append it
+    // This prevents "image.exe" from being downloaded as an executable
+    if (!imageFilename.toLowerCase().endsWith(`.${extension}`)) {
+      imageFilename = `${imageFilename}.${extension}`
+    }
 
     // Download the file using the data URI directly
     const downloadId = await chrome.downloads.download({
