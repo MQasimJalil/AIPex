@@ -2185,7 +2185,20 @@ async function downloadImageInBackground(
 
     // Extract image format from data URI
     const mimeMatch = imageData.match(/data:image\/([^;]+)/)
-    const imageFormat = mimeMatch ? mimeMatch[1] : 'png'
+    const rawFormat = mimeMatch ? mimeMatch[1] : 'png'
+
+    // Security: Whitelist allowed image formats to prevent malicious file extensions
+    // e.g. data:image/html would result in .html extension without this check
+    const allowedFormats = ['png', 'jpeg', 'jpg', 'gif', 'webp']
+
+    if (!allowedFormats.includes(rawFormat)) {
+      return {
+        success: false,
+        error: `Security: Image format '${rawFormat}' is not allowed. Supported formats: ${allowedFormats.join(', ')}`
+      }
+    }
+
+    const imageFormat = rawFormat
 
     // Generate filename if not provided
     const timestamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, -5)
