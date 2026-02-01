@@ -1,0 +1,4 @@
+## 2026-02-01 - [CRITICAL] DOM-based XSS in Text Highlighting
+**Vulnerability:** The `highlightTextInline` function in `src/mcp-servers/page-content.ts` used `innerHTML` to inject highlighted text. The construction of the HTML string simply replaced the matched text with a span tag, but left the surrounding text (which came from `textContent`) as is. If the original text node contained HTML characters (e.g. `<img onerror=...>`), putting them back via `innerHTML` would parse and execute them.
+**Learning:** Even when starting with safe `textContent`, constructing HTML strings and assigning to `innerHTML` re-introduces XSS risks if the original text contained 'dormant' HTML markup.
+**Prevention:** Always use `document.createDocumentFragment`, `createElement`, and `createTextNode` for text highlighting logic. Never re-parse text content as HTML.
