@@ -1,0 +1,4 @@
+## 2025-02-27 - [CRITICAL] Unsafe DOM Manipulation in Text Highlighting
+**Vulnerability:** DOM-based XSS in `highlightTextInline` function in `src/mcp-servers/page-content.ts`. The code used `innerHTML` to inject highlighted text, where the text content was extracted from the page but treated as safe HTML after regex replacement.
+**Learning:** Even when operating on `textContent` (safe), transforming it into a string and assigning to `innerHTML` re-introduces XSS risks if the original text contained malicious HTML tags. The regex replacement was insufficient to sanitize the surrounding text.
+**Prevention:** Avoid `innerHTML` for text manipulation. Use `DocumentFragment`, `createTextNode`, and `createElement` to construct the DOM tree programmatically. This ensures all text content remains treated as text, not executable HTML.
